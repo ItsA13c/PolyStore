@@ -1,0 +1,58 @@
+name: iOS Native Build
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "PolyStore/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: PolyStore
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode & Swift version
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Run PolyCore & PolyObjC unit tests
+        run: swift test --verbose
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate PolyStore.xcodeproj
+        run: xcodegen generate
+
+      - name: Build unsigned iOS Release app
+        run: |
+          xcodebuild \
+            -project PolyStore.xcodeproj \
+            -scheme PolyStore \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned PolyStore.ipa
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/PolyStore.app dist/Payload/
+          cd dist && zip -r -y PolyStore-unsigned.ipa Payload
+
+      - name: Upload PolyStore-unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PolyStore-unsigned-ipa
+          path: PolyStore/dist/PolyStore-unsigned.ipa
+          retention-days: 30
