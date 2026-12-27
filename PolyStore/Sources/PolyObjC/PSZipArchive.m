@@ -209,10 +209,10 @@ static NSError *zipError(NSInteger code, NSString *msg) {
     if (![fm createDirectoryAtURL:destinationURL withIntermediateDirectories:YES attributes:nil error:error]) {
         return NO;
     }
-    NSString *destRoot = destinationURL.standardizedFileURL.path;
+    NSString *destRoot = destinationURL.URLByStandardizingPath.path;
     for (PSZipInternalEntry *e in entries) {
         if (e.info.name.length == 0 || [e.info.name hasPrefix:@"/"]) { continue; }
-        NSURL *targetURL = [[destinationURL URLByAppendingPathComponent:e.info.name] standardizedFileURL];
+        NSURL *targetURL = [[destinationURL URLByAppendingPathComponent:e.info.name] URLByStandardizingPath];
         NSString *targetPath = targetURL.path;
         if (![targetPath isEqualToString:destRoot] && ![targetPath hasPrefix:[destRoot stringByAppendingString:@"/"]]) {
             if (error) { *error = zipError(12, @"Unsafe path inside ZIP archive."); }
@@ -261,7 +261,7 @@ static NSError *zipError(NSInteger code, NSString *msg) {
 
 + (BOOL)createArchiveFromDirectory:(NSURL *)sourceDirectory toURL:(NSURL *)outputURL error:(NSError **)error {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *rootPath = sourceDirectory.standardizedFileURL.path;
+    NSString *rootPath = sourceDirectory.URLByStandardizingPath.path;
     NSDirectoryEnumerator<NSURL *> *enumerator = [fm enumeratorAtURL:sourceDirectory
                                           includingPropertiesForKeys:@[NSURLIsDirectoryKey]
                                                              options:0
@@ -279,7 +279,7 @@ static NSError *zipError(NSInteger code, NSString *msg) {
         NSNumber *isDirNum = nil;
         [itemURL getResourceValue:&isDirNum forKey:NSURLIsDirectoryKey error:nil];
         BOOL isDir = isDirNum.boolValue;
-        NSString *itemPath = itemURL.standardizedFileURL.path;
+        NSString *itemPath = itemURL.URLByStandardizingPath.path;
         if (![itemPath hasPrefix:[rootPath stringByAppendingString:@"/"]]) { continue; }
         NSString *rel = [itemPath substringFromIndex:rootPath.length + 1];
         if (isDir) { rel = [rel stringByAppendingString:@"/"]; }
