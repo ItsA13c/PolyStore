@@ -26,7 +26,7 @@ public enum CertificateManager {
     /// Extracts the embedded XML plist from a DER/CMS-wrapped `.mobileprovision` file.
     public static func parseProvisioningProfile(data: Data) throws -> ParsedProvisioningProfile {
         guard let start = data.range(of: Data("<?xml".utf8)),
-              let end = data.range(of: Data("</plist>".utf8), range: start.lowerBound..<data.endIndex) else {
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex) else {
             throw CertificateError.invalidProfile
         }
         let xml = data[start.lowerBound..<end.upperBound]

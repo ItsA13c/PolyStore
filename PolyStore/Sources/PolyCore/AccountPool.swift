@@ -1,8 +1,17 @@
 import Foundation
 
+public struct RefreshFailure: Equatable {
+    public let name: String
+    public let reason: String
+    public init(name: String, reason: String) {
+        self.name = name
+        self.reason = reason
+    }
+}
+
 public struct RefreshOutcome: Equatable {
     public var refreshedBundleIDs: [String]
-    public var failed: [(name: String, reason: String)]
+    public var failed: [RefreshFailure]
     public var expiredAccountIDs: [String]
     public var cancelled: Bool
 
@@ -165,13 +174,13 @@ public enum AccountPool {
         }
 
         var refreshed: [String] = []
-        var failed: [(String, String)] = []
+        var failed: [RefreshFailure] = []
         var expired: [String] = []
 
         for acctID in groupOrder {
             let group = groups[acctID] ?? []
             guard let idx = accounts.firstIndex(where: { $0.id == acctID }) else {
-                failed.append(contentsOf: group.map { ($0.name, "Account missing") })
+                failed.append(contentsOf: group.map { RefreshFailure(name: $0.name, reason: "Account missing") })
                 continue
             }
             do {
@@ -187,11 +196,11 @@ public enum AccountPool {
                 q.lastError = msg
                 accounts[idx].quota = q
                 expired.append(acctID)
-                failed.append(contentsOf: group.map { ($0.name, msg.isEmpty ? "Needs sign-in" : msg) })
+                failed.append(contentsOf: group.map { RefreshFailure(name: $0.name, reason: msg.isEmpty ? "Needs sign-in" : msg) })
             } catch is CancellationError {
                 return RefreshOutcome(refreshedBundleIDs: refreshed, failed: failed, expiredAccountIDs: expired, cancelled: true)
             } catch {
-                failed.append(contentsOf: group.map { ($0.name, error.localizedDescription) })
+                failed.append(contentsOf: group.map { RefreshFailure(name: $0.name, reason: error.localizedDescription) })
             }
         }
 
