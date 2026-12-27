@@ -1,4 +1,5 @@
 import SwiftUI
+import PolyCore
 
 extension Color {
     init(hex: String) {
